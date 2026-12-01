@@ -27,12 +27,12 @@ const DEVELOPERS: DeveloperProfile[] = [
     linkedinUrl: "https://www.linkedin.com/in/fatreisya/",
   },
   {
-    id: "rizki",
-    name: "Rizki",
+    id: "riski",
+    name: "Riski",
     alias: "Riski Abdoli",
     fullName: "Riski Abdoli",
     role: "Backend Developer",
-    imageSrc: "",
+    imageSrc: "/assets-developer/abdoli.jpg",
     instagramUrl: "https://www.instagram.com/riskiabdoli/", 
     linkedinUrl: "https://www.linkedin.com/in/riski-abdoli/", 
   },
@@ -61,7 +61,7 @@ export function DeveloperView() {
 
           {/* Judul Utama: Rizki & Tea */}
           <h1 className="text-3xl sm:text-4xl lg:text-5xl font-serif font-black tracking-tight text-navy-950 dark:text-white leading-tight">
-            Rizki &amp; <span className="text-amber-500 dark:text-amber-400">Tea</span>
+            Abdoli &amp; <span className="text-amber-500 dark:text-amber-400">Tea</span>
           </h1>
 
           {/* Subtitle / Deskripsi Singkat */}

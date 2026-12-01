@@ -27,7 +27,6 @@ import {
   Mail,
   MapPin,
   Building2,
-  FileSpreadsheet,
 } from "lucide-react";
 import {
   PengajuanItem,
@@ -36,10 +35,9 @@ import {
   StatusPengajuan,
   updatePengajuanStatusAction,
 } from "@/app/actions/data-ampera";
-import {
-  exportToExcelProfessional,
-  exportToPdfOfficial,
-} from "@/lib/export-service";
+import { generateOfficialPdfBytes } from "@/lib/export-service";
+import { ReportPdfPreviewModal } from "./ReportPdfPreviewModal";
+import { BuktiTindakanModal } from "./BuktiTindakanModal";
 import { PengajuanDetailModal, formatDurasiPenyelesaian } from "../data-ampera/PengajuanDetailModal";
 import { PenggunaDetailModal } from "../data-ampera/PenggunaDetailModal";
 import { AdminPagination } from "@/components/admin/AdminPagination";
@@ -91,6 +89,9 @@ export function ServiceReportClient({
   const [selectedPengguna, setSelectedPengguna] = useState<PenggunaItem | null>(null);
   const [isPenggunaModalOpen, setIsPenggunaModalOpen] = useState(false);
 
+  // Modal Pratinjau & Unduh Bukti Tindakan
+  const [buktiModalPengajuan, setBuktiModalPengajuan] = useState<PengajuanItem | null>(null);
+
   // Lightbox Preview Gambar
   const [previewImage, setPreviewImage] = useState<string | null>(null);
 
@@ -100,9 +101,10 @@ export function ServiceReportClient({
     message: string;
   } | null>(null);
 
-  // Export Loading States
-  const [isExportingExcel, setIsExportingExcel] = useState(false);
-  const [isExportingPdf, setIsExportingPdf] = useState(false);
+  // PDF Preview Modal State (Hanya Baca / Tanpa Unduh)
+  const [isPdfPreviewOpen, setIsPdfPreviewOpen] = useState(false);
+  const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
+  const [previewPdfBytes, setPreviewPdfBytes] = useState<Uint8Array | null>(null);
 
   useEffect(() => {
     if (feedback) {
@@ -270,55 +272,29 @@ export function ServiceReportClient({
     }
   };
 
-  // Export to Excel (.xlsx)
-  const handleExportExcel = async () => {
+  // Pratinjau PDF Resmi di Modal (Tanpa Unduh)
+  const handlePreviewPdf = async () => {
     try {
-      setIsExportingExcel(true);
-      await exportToExcelProfessional({
+      setPreviewPdfBytes(null);
+      setIsGeneratingPdf(true);
+      setIsPdfPreviewOpen(true);
+      const bytes = await generateOfficialPdfBytes({
         activeTab,
         pengajuanList: filteredPengajuan,
         penggunaList: filteredPengguna,
         stats,
         serviceTitle: `Laporan Layanan: ${serviceName}`,
       });
-      setFeedback({
-        type: "success",
-        message: `Berkas Excel (.xlsx) laporan ${serviceName} berhasil diunduh.`,
-      });
-    } catch (err: any) {
-      console.error("Gagal export excel:", err);
+      setPreviewPdfBytes(bytes);
+    } catch (err: unknown) {
+      console.error("Gagal membuat pratinjau PDF:", err);
+      setIsPdfPreviewOpen(false);
       setFeedback({
         type: "error",
-        message: "Gagal mengekspor berkas Excel.",
+        message: "Gagal memuat pratinjau dokumen PDF.",
       });
     } finally {
-      setIsExportingExcel(false);
-    }
-  };
-
-  // Export to PDF Resmi
-  const handleExportPdf = async () => {
-    try {
-      setIsExportingPdf(true);
-      await exportToPdfOfficial({
-        activeTab,
-        pengajuanList: filteredPengajuan,
-        penggunaList: filteredPengguna,
-        stats,
-        serviceTitle: `Laporan Layanan: ${serviceName}`,
-      });
-      setFeedback({
-        type: "success",
-        message: `Dokumen PDF resmi laporan ${serviceName} ber-kop BBPOM berhasil diunduh.`,
-      });
-    } catch (err: any) {
-      console.error("Gagal export pdf:", err);
-      setFeedback({
-        type: "error",
-        message: "Gagal mengekspor dokumen PDF.",
-      });
-    } finally {
-      setIsExportingPdf(false);
+      setIsGeneratingPdf(false);
     }
   };
 
@@ -384,36 +360,22 @@ export function ServiceReportClient({
           </div>
         </div>
 
-        {/* Action Buttons: Unduh Excel & PDF (Icon Only) */}
+        {/* Action Button: Pratinjau PDF (Tanpa Unduh) */}
         <div className="shrink-0 flex items-center gap-2 self-end sm:self-auto">
           <button
             type="button"
-            onClick={handleExportExcel}
-            disabled={isExportingExcel}
-            aria-label="Unduh Excel (.xlsx)"
-            title="Unduh format spreadsheet Microsoft Excel (.xlsx)"
-            className="inline-flex h-9 w-9 sm:h-11 sm:w-11 lg:h-12 lg:w-12 items-center justify-center rounded-xl sm:rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm hover:shadow-md transition-all hover:-translate-y-0.5 active:translate-y-0 cursor-pointer disabled:opacity-60 disabled:hover:translate-y-0"
+            onClick={handlePreviewPdf}
+            disabled={isGeneratingPdf}
+            aria-label="Pratinjau Dokumen PDF"
+            title="Pratinjau dokumen laporan resmi format PDF (Hanya Baca)"
+            className="inline-flex h-9 sm:h-11 lg:h-12 items-center justify-center gap-2 rounded-xl sm:rounded-2xl bg-gradient-to-r from-[#ff7a1a] to-[#f26a0f] px-3.5 sm:px-4 text-xs sm:text-sm font-bold text-white shadow-cta hover:brightness-110 transition-all hover:-translate-y-0.5 active:translate-y-0 cursor-pointer disabled:opacity-60 disabled:hover:translate-y-0"
           >
-            {isExportingExcel ? (
+            {isGeneratingPdf ? (
               <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
             ) : (
-              <FileSpreadsheet className="h-4 w-4 sm:h-5 sm:w-5 stroke-[2.2]" />
+              <FileText className="h-4 w-4 sm:h-5 sm:w-5 stroke-[2.2]" />
             )}
-          </button>
-
-          <button
-            type="button"
-            onClick={handleExportPdf}
-            disabled={isExportingPdf}
-            aria-label="Unduh Dokumen PDF"
-            title="Unduh dokumen laporan resmi format PDF (A4 Landscape)"
-            className="inline-flex h-9 w-9 sm:h-11 sm:w-11 lg:h-12 lg:w-12 items-center justify-center rounded-xl sm:rounded-2xl bg-gradient-to-r from-[#ff7a1a] to-[#f26a0f] text-white shadow-cta hover:brightness-110 transition-all hover:-translate-y-0.5 active:translate-y-0 cursor-pointer disabled:opacity-60 disabled:hover:translate-y-0"
-          >
-            {isExportingPdf ? (
-              <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
-            ) : (
-              <Download className="h-4 w-4 sm:h-5 sm:w-5 stroke-[2.5]" />
-            )}
+            <span>Pratinjau PDF</span>
           </button>
         </div>
       </div>
@@ -824,10 +786,16 @@ export function ServiceReportClient({
                               </div>
                             )}
                             {item.lampiranTindakan && item.lampiranTindakan.length > 0 && (
-                              <div className="flex items-center justify-center gap-1.5 text-[11px] font-bold text-emerald-600 dark:text-emerald-400 mt-1">
+                              <button
+                                type="button"
+                                onClick={() => setBuktiModalPengajuan(item)}
+                                title="Klik untuk melihat pratinjau & mengunduh berkas bukti tindakan"
+                                className="mt-1.5 inline-flex items-center justify-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50/80 hover:bg-emerald-100 px-2.5 py-1 text-[11px] font-bold text-emerald-700 dark:border-emerald-800/70 dark:bg-emerald-950/50 dark:text-emerald-400 dark:hover:bg-emerald-900/50 transition-all cursor-pointer shadow-2xs"
+                              >
                                 <FileCheck className="h-3.5 w-3.5 shrink-0" />
                                 <span>{item.lampiranTindakan.length} Bukti Tindakan</span>
-                              </div>
+                                <Eye className="h-3 w-3 shrink-0 opacity-75" />
+                              </button>
                             )}
                           </td>
 
@@ -1032,6 +1000,29 @@ export function ServiceReportClient({
         isOpen={isPenggunaModalOpen}
         onClose={() => setIsPenggunaModalOpen(false)}
         onSelectPengajuan={handleSelectPengajuanFromUser}
+      />
+
+      <BuktiTindakanModal
+        pengajuan={buktiModalPengajuan}
+        isOpen={Boolean(buktiModalPengajuan)}
+        onClose={() => setBuktiModalPengajuan(null)}
+      />
+
+      <ReportPdfPreviewModal
+        isOpen={isPdfPreviewOpen}
+        onClose={() => setIsPdfPreviewOpen(false)}
+        pdfBytes={previewPdfBytes}
+        isGenerating={isGeneratingPdf}
+        title={
+          activeTab === "PENGAJUAN"
+            ? `Pratinjau Laporan Pengajuan — ${serviceName}`
+            : `Pratinjau Data Pemohon — ${serviceName}`
+        }
+        subtitle={
+          activeTab === "PENGAJUAN"
+            ? `Laporan Pelayanan • ${filteredPengajuan.length} Berkas Pengajuan`
+            : `Laporan Pelayanan • ${filteredPengguna.length} Pemohon Terdaftar`
+        }
       />
 
       {/* Lightbox Preview Gambar */}

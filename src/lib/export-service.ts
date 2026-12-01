@@ -449,7 +449,7 @@ export async function exportToExcelProfessional({
 // 2. GENERATOR PDF RESMI (A4 LANDSCAPE SIAP CETAK & AUDIT)
 // =========================================================================
 
-interface ExportPdfOptions {
+export interface ExportPdfOptions {
   activeTab: "PENGAJUAN" | "PENGGUNA";
   pengajuanList?: PengajuanItem[];
   penggunaList?: PenggunaItem[];
@@ -457,7 +457,7 @@ interface ExportPdfOptions {
   serviceTitle?: string;
 }
 
-export async function exportToPdfOfficial({
+async function buildOfficialPdfDoc({
   activeTab,
   pengajuanList = [],
   penggunaList = [],
@@ -822,6 +822,20 @@ export async function exportToPdfOfficial({
   doc.setTextColor(100, 116, 139);
   doc.text("NIP. .....................................................", sigX, sigY + 28);
 
-  // Trigger Download PDF di Browser
-  doc.save(`AMPERA-BBPOM-${activeTab.toLowerCase()}-${new Date().toISOString().slice(0, 10)}.pdf`);
+  return doc;
+}
+
+export async function exportToPdfOfficial(options: ExportPdfOptions) {
+  const doc = await buildOfficialPdfDoc(options);
+  doc.save(
+    `AMPERA-BBPOM-${options.activeTab.toLowerCase()}-${new Date().toISOString().slice(0, 10)}.pdf`
+  );
+}
+
+export async function generateOfficialPdfBytes(
+  options: ExportPdfOptions
+): Promise<Uint8Array> {
+  const doc = await buildOfficialPdfDoc(options);
+  const arrayBuffer = doc.output("arraybuffer");
+  return new Uint8Array(arrayBuffer);
 }

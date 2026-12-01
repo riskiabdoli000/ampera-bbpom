@@ -69,7 +69,7 @@ export async function lookupNikAction(nikInput: string): Promise<LookupResult> {
           nama: tamuFromBukuTamu.nama,
           telepon: tamuFromBukuTamu.telepon,
           alamat: tamuFromBukuTamu.alamat,
-          asalInstansi: tamuFromBukuTamu.alamat,
+          asalInstansi: null,
           umur: tamuFromBukuTamu.umur,
         },
       };

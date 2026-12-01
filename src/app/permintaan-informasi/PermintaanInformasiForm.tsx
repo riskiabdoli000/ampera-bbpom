@@ -52,7 +52,8 @@ export function PermintaanInformasiForm() {
     nama: "",
     umur: "",
     email: "",
-    alamatAsalInstansi: "",
+    alamat: "",
+    asalInstansi: "",
     informasiDibutuhkan: "",
     telepon: "",
     kategoriInformasi: "Layanan Informasi Obat & Makanan",
@@ -92,8 +93,11 @@ export function PermintaanInformasiForm() {
             nama: res.data?.nama || prev.nama,
             email: res.data?.email || prev.email,
             umur: res.data?.umur ? String(res.data.umur) : (computedAge || prev.umur),
-            alamatAsalInstansi:
-              res.data?.asalInstansi || res.data?.alamat || prev.alamatAsalInstansi,
+            alamat: res.data?.alamat || prev.alamat,
+            asalInstansi:
+              res.data?.asalInstansi && res.data.asalInstansi !== res.data.alamat
+                ? res.data.asalInstansi
+                : prev.asalInstansi,
             telepon: res.data?.telepon || prev.telepon,
           }));
           // Hapus error yang bersangkutan
@@ -103,7 +107,8 @@ export function PermintaanInformasiForm() {
             delete next.nama;
             delete next.email;
             delete next.umur;
-            delete next.alamatAsalInstansi;
+            delete next.alamat;
+            delete next.asalInstansi;
             delete next.telepon;
             return next;
           });
@@ -284,11 +289,11 @@ export function PermintaanInformasiForm() {
       errs.telepon = "Nomor WhatsApp minimal 8 digit";
     }
 
-    // 6. Alamat / Asal Instansi
-    if (!formData.alamatAsalInstansi.trim()) {
-      errs.alamatAsalInstansi = "Alamat domisili atau asal instansi/perusahaan/kampus wajib diisi";
-    } else if (formData.alamatAsalInstansi.trim().length < 5) {
-      errs.alamatAsalInstansi = "Isian alamat/instansi terlalu pendek (minimal 5 karakter)";
+    // 6. Alamat Domisili (Wajib, sedangkan Asal Instansi bersifat Opsional)
+    if (!formData.alamat.trim()) {
+      errs.alamat = "Alamat domisili wajib diisi";
+    } else if (formData.alamat.trim().length < 5) {
+      errs.alamat = "Isian alamat terlalu pendek (minimal 5 karakter)";
     }
 
     setErrors(errs);
@@ -395,7 +400,8 @@ export function PermintaanInformasiForm() {
       nama: "",
       umur: "",
       email: "",
-      alamatAsalInstansi: "",
+      alamat: "",
+      asalInstansi: "",
       informasiDibutuhkan: "",
       telepon: "",
       kategoriInformasi: "Layanan Informasi Obat & Makanan",
@@ -495,9 +501,15 @@ export function PermintaanInformasiForm() {
                   </span>
                 </div>
                 <div>
-                  <span className="text-xs text-ink-soft dark:text-slate-400 block">Alamat / Asal Instansi:</span>
+                  <span className="text-xs text-ink-soft dark:text-slate-400 block">Alamat Domisili:</span>
                   <span className="font-semibold text-navy-900 dark:text-white">
-                    {submissionResult.data.alamatAsalInstansi}
+                    {submissionResult.data.alamat}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-xs text-ink-soft dark:text-slate-400 block">Asal Instansi:</span>
+                  <span className="font-semibold text-navy-900 dark:text-white">
+                    {submissionResult.data.asalInstansi?.trim() || "-"}
                   </span>
                 </div>
               </div>
@@ -1042,39 +1054,66 @@ export function PermintaanInformasiForm() {
                   )}
                 </div>
 
-                {/* Field 6: Alamat / Asal Instansi (Wajib Sesuai Prompt) */}
-                <div className="md:col-span-2">
+                {/* Field 6: Alamat Domisili (Wajib) */}
+                <div>
                   <label
-                    htmlFor="alamatAsalInstansi"
+                    htmlFor="alamat"
                     className="block text-xs sm:text-[13px] font-bold text-navy-900 dark:text-slate-200 mb-2"
                   >
-                    Alamat / Asal Instansi <span className="text-red-500">*</span>
+                    Alamat Domisili <span className="text-red-500">*</span>
                   </label>
                   <div className="relative">
                     <input
-                      id="alamatAsalInstansi"
-                      name="alamatAsalInstansi"
+                      id="alamat"
+                      name="alamat"
                       type="text"
-                      value={formData.alamatAsalInstansi}
+                      value={formData.alamat}
                       onChange={handleChange}
-                      placeholder="Contoh: Jl. Sudirman No. 45 Palembang / UMKM Kerupuk Kemplang / Universitas Sriwijaya"
+                      placeholder="Contoh: Jl. Jenderal Sudirman No. 45 Palembang"
                       className={`w-full rounded-2xl border bg-white dark:bg-slate-950 px-4 py-3.5 text-sm text-navy-900 dark:text-white placeholder:text-slate-400 focus:outline-hidden transition-all duration-200 ${
-                        errors.alamatAsalInstansi
+                        errors.alamat
                           ? "border-red-400 focus:ring-2 focus:ring-red-400/20"
                           : "border-slate-200 dark:border-slate-700/80 focus:border-brand-orange focus:ring-2 focus:ring-brand-orange/20"
                       }`}
                     />
                   </div>
-                  {errors.alamatAsalInstansi ? (
+                  {errors.alamat ? (
                     <p className="mt-1.5 text-xs text-red-500 flex items-center gap-1">
                       <AlertCircle className="w-3.5 h-3.5" />
-                      <span>{errors.alamatAsalInstansi}</span>
+                      <span>{errors.alamat}</span>
                     </p>
                   ) : (
                     <p className="mt-1 text-[11px] text-ink-soft dark:text-slate-400">
-                      Tuliskan alamat domisili Anda atau nama perusahaan/instansi/organisasi tempat Anda bernaung.
+                      Tuliskan alamat tempat tinggal / domisili lengkap Anda.
                     </p>
                   )}
+                </div>
+
+                {/* Field 7: Asal Instansi (Opsional) */}
+                <div>
+                  <label
+                    htmlFor="asalInstansi"
+                    className="block text-xs sm:text-[13px] font-bold text-navy-900 dark:text-slate-200 mb-2"
+                  >
+                    Asal Instansi{" "}
+                    <span className="text-[11px] font-medium text-slate-400 dark:text-slate-500">
+                      (Opsional)
+                    </span>
+                  </label>
+                  <div className="relative">
+                    <input
+                      id="asalInstansi"
+                      name="asalInstansi"
+                      type="text"
+                      value={formData.asalInstansi || ""}
+                      onChange={handleChange}
+                      placeholder="Contoh: UMKM Pempek / Universitas Sriwijaya"
+                      className="w-full rounded-2xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-950 px-4 py-3.5 text-sm text-navy-900 dark:text-white placeholder:text-slate-400 focus:border-brand-orange focus:ring-2 focus:ring-brand-orange/20 focus:outline-hidden transition-all duration-200"
+                    />
+                  </div>
+                  <p className="mt-1 text-[11px] text-ink-soft dark:text-slate-400">
+                    Boleh dikosongkan apabila permohonan diajukan atas nama pribadi.
+                  </p>
                 </div>
               </div>
 
@@ -1244,10 +1283,16 @@ export function PermintaanInformasiForm() {
                       {formData.telepon}
                     </span>
                   </div>
-                  <div className="sm:col-span-2">
-                    <span className="text-ink-soft dark:text-slate-400 block text-xs">Alamat / Asal Instansi:</span>
+                  <div>
+                    <span className="text-ink-soft dark:text-slate-400 block text-xs">Asal Instansi:</span>
                     <span className="font-semibold text-navy-900 dark:text-white">
-                      {formData.alamatAsalInstansi}
+                      {formData.asalInstansi?.trim() || "-"}
+                    </span>
+                  </div>
+                  <div className="sm:col-span-2">
+                    <span className="text-ink-soft dark:text-slate-400 block text-xs">Alamat Domisili:</span>
+                    <span className="font-semibold text-navy-900 dark:text-white">
+                      {formData.alamat}
                     </span>
                   </div>
                 </div>

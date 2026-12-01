@@ -9,7 +9,8 @@ export interface PermintaanInformasiFormState {
   nama: string;
   umur: string;
   email: string;
-  alamatAsalInstansi: string;
+  alamat: string;
+  asalInstansi?: string;
   informasiDibutuhkan: string;
   telepon?: string;
   kategoriInformasi?: string;
@@ -33,7 +34,8 @@ export async function submitPermintaanInformasiAction(
   const cleanNama = formData.nama?.trim() || "";
   const cleanUmur = formData.umur?.trim() || "";
   const cleanEmail = formData.email?.trim() || "";
-  const cleanAlamatInstansi = formData.alamatAsalInstansi?.trim() || "";
+  const cleanAlamat = formData.alamat?.trim() || "";
+  const cleanAsalInstansi = formData.asalInstansi?.trim() || "";
   const cleanInformasi = formData.informasiDibutuhkan?.trim() || "";
   const cleanTelepon = formData.telepon?.trim() || "";
   const cleanKategori = formData.kategoriInformasi?.trim() || "Konsultasi / Regulasi Umum";
@@ -124,10 +126,10 @@ export async function submitPermintaanInformasiAction(
     };
   }
 
-  if (!cleanAlamatInstansi) {
+  if (!cleanAlamat) {
     return {
       success: false,
-      message: "Alamat domisili atau asal instansi wajib diisi.",
+      message: "Alamat domisili wajib diisi.",
       kodePengajuan: "",
       data: {
         ...formData,
@@ -172,7 +174,8 @@ export async function submitPermintaanInformasiAction(
     nama: cleanNama,
     umur: cleanUmur,
     email: cleanEmail,
-    alamatAsalInstansi: cleanAlamatInstansi,
+    alamat: cleanAlamat,
+    asalInstansi: cleanAsalInstansi,
     informasiDibutuhkan: cleanInformasi,
     telepon: cleanTelepon,
     kategoriInformasi: cleanKategori,
@@ -214,8 +217,8 @@ export async function submitPermintaanInformasiAction(
           nama: cleanNama,
           email: cleanEmail,
           umur: parsedUmur,
-          alamat: cleanAlamatInstansi,
-          asalInstansi: cleanAlamatInstansi,
+          alamat: cleanAlamat,
+          asalInstansi: cleanAsalInstansi || null,
           telepon: cleanTelepon || null,
         },
       });
@@ -226,8 +229,8 @@ export async function submitPermintaanInformasiAction(
           nama: cleanNama,
           email: cleanEmail,
           umur: parsedUmur || tamu.umur,
-          alamat: cleanAlamatInstansi,
-          asalInstansi: cleanAlamatInstansi,
+          alamat: cleanAlamat,
+          asalInstansi: cleanAsalInstansi || null,
           telepon: cleanTelepon || tamu.telepon,
         },
       });

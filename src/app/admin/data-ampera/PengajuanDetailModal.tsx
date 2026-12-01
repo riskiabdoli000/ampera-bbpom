@@ -43,6 +43,7 @@ import {
   sendManualPengajuanWaNotificationAction,
 } from "@/app/actions/data-ampera";
 import { AdminLoadingOverlay } from "@/components/admin/AdminLoadingOverlay";
+import { BuktiTindakanModal, downloadLampiranFile } from "../laporan/BuktiTindakanModal";
 
 interface PengajuanDetailModalProps {
   pengajuan: PengajuanItem | null;
@@ -122,6 +123,8 @@ export function PengajuanDetailModal({
   const [isPending, startTransition] = useTransition();
   const [isDeleting, setIsDeleting] = useState(false);
   const [previewImage, setPreviewImage] = useState<string | null>(null);
+  const [previewLampiranId, setPreviewLampiranId] = useState<number | null>(null);
+  const [downloadingLampiranId, setDownloadingLampiranId] = useState<number | null>(null);
   const [waLogs, setWaLogs] = useState<NotifikasiWaItem[]>(pengajuan?.notifikasiWa || []);
   const [isResendingWa, setIsResendingWa] = useState<number | null>(null);
   const [isSendingManualWa, setIsSendingManualWa] = useState(false);
@@ -153,6 +156,7 @@ export function PengajuanDetailModal({
       setNewFiles([]);
       setValidationError(null);
       setIsDragging(false);
+      setPreviewLampiranId(null);
       setWaLogs(pengajuan.notifikasiWa || []);
 
       const initialDate =
@@ -1037,13 +1041,18 @@ export function PengajuanDetailModal({
                             >
                               <div className="flex items-center gap-2.5 min-w-0">
                                 {isPdf ? (
-                                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sky-100 text-sky-700 dark:bg-sky-950 dark:text-sky-300 font-extrabold text-[11px]">
+                                  <button
+                                    type="button"
+                                    onClick={() => setPreviewLampiranId(item.id)}
+                                    title="Klik untuk pratinjau PDF"
+                                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sky-100 text-sky-700 hover:bg-sky-200 dark:bg-sky-950 dark:text-sky-300 font-extrabold text-[11px] transition cursor-pointer"
+                                  >
                                     PDF
-                                  </div>
+                                  </button>
                                 ) : (
                                   <div
                                     className="relative h-9 w-9 shrink-0 overflow-hidden rounded-xl bg-slate-100 dark:bg-slate-900 border cursor-pointer hover:opacity-85 transition"
-                                    onClick={() => setPreviewImage(item.url)}
+                                    onClick={() => setPreviewLampiranId(item.id)}
                                     title="Klik untuk pratinjau"
                                   >
                                     <Image
@@ -1065,26 +1074,34 @@ export function PengajuanDetailModal({
                               </div>
 
                               <div className="flex items-center gap-1 shrink-0">
-                                {isPdf ? (
-                                  <a
-                                    href={item.url}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                    className="flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-700 cursor-pointer transition"
-                                    title="Buka PDF"
-                                  >
+                                <button
+                                  type="button"
+                                  onClick={() => setPreviewLampiranId(item.id)}
+                                  className="flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-700 cursor-pointer transition"
+                                  title="Lihat Pratinjau"
+                                >
+                                  <Eye className="h-3.5 w-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={downloadingLampiranId === item.id}
+                                  onClick={async () => {
+                                    setDownloadingLampiranId(item.id);
+                                    try {
+                                      await downloadLampiranFile(item.url, item.namaFile);
+                                    } finally {
+                                      setDownloadingLampiranId(null);
+                                    }
+                                  }}
+                                  className="flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 text-emerald-600 hover:bg-emerald-50 hover:border-emerald-300 dark:border-slate-700 dark:text-emerald-400 dark:hover:bg-emerald-950/40 cursor-pointer transition disabled:opacity-50"
+                                  title={`Unduh ${item.namaFile}`}
+                                >
+                                  {downloadingLampiranId === item.id ? (
+                                    <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+                                  ) : (
                                     <Download className="h-3.5 w-3.5" />
-                                  </a>
-                                ) : (
-                                  <button
-                                    type="button"
-                                    onClick={() => setPreviewImage(item.url)}
-                                    className="flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-700 cursor-pointer transition"
-                                    title="Lihat Pratinjau"
-                                  >
-                                    <Eye className="h-3.5 w-3.5" />
-                                  </button>
-                                )}
+                                  )}
+                                </button>
                                 <button
                                   type="button"
                                   onClick={() => handleDeleteExistingLampiran(item.id)}
@@ -1502,6 +1519,13 @@ export function PengajuanDetailModal({
           </div>
         </div>
       )}
+
+      <BuktiTindakanModal
+        pengajuan={{ ...pengajuan, lampiranTindakan: remainingExisting }}
+        isOpen={previewLampiranId !== null}
+        onClose={() => setPreviewLampiranId(null)}
+        initialAttachmentId={previewLampiranId}
+      />
 
       <AdminLoadingOverlay
         isOpen={isPending || isDeleting}

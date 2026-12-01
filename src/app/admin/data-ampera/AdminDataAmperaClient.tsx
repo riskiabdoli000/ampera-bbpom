@@ -37,6 +37,7 @@ import {
 } from "@/app/actions/data-ampera";
 import { PengajuanDetailModal, formatDurasiPenyelesaian } from "./PengajuanDetailModal";
 import { PenggunaDetailModal } from "./PenggunaDetailModal";
+import { BuktiTindakanModal } from "../laporan/BuktiTindakanModal";
 import { AdminPagination } from "@/components/admin/AdminPagination";
 import {
   exportToExcelProfessional,
@@ -77,6 +78,8 @@ export function AdminDataAmperaClient({
 
   const [selectedPengguna, setSelectedPengguna] = useState<PenggunaItem | null>(null);
   const [isPenggunaModalOpen, setIsPenggunaModalOpen] = useState(false);
+
+  const [buktiModalPengajuan, setBuktiModalPengajuan] = useState<PengajuanItem | null>(null);
 
   // Feedback Toast Banner
   const [feedback, setFeedback] = useState<{
@@ -862,10 +865,16 @@ export function AdminDataAmperaClient({
                               </div>
                             )}
                             {item.lampiranTindakan && item.lampiranTindakan.length > 0 && (
-                              <div className="flex items-center gap-1.5 text-[11px] font-bold text-emerald-600 dark:text-emerald-400 mt-1">
+                              <button
+                                type="button"
+                                onClick={() => setBuktiModalPengajuan(item)}
+                                title="Klik untuk melihat pratinjau & mengunduh berkas bukti lampiran"
+                                className="mt-1.5 inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50/80 hover:bg-emerald-100 px-2.5 py-1 text-[11px] font-bold text-emerald-700 dark:border-emerald-800/70 dark:bg-emerald-950/50 dark:text-emerald-400 dark:hover:bg-emerald-900/50 transition-all cursor-pointer shadow-2xs"
+                              >
                                 <FileCheck className="h-3.5 w-3.5 shrink-0" />
                                 <span>{item.lampiranTindakan.length} Bukti Lampiran</span>
-                              </div>
+                                <Eye className="h-3 w-3 shrink-0 opacity-75" />
+                              </button>
                             )}
                           </td>
 
@@ -1165,6 +1174,12 @@ export function AdminDataAmperaClient({
         isOpen={isPenggunaModalOpen}
         onClose={() => setIsPenggunaModalOpen(false)}
         onSelectPengajuan={handleSelectPengajuanFromUser}
+      />
+
+      <BuktiTindakanModal
+        pengajuan={buktiModalPengajuan}
+        isOpen={Boolean(buktiModalPengajuan)}
+        onClose={() => setBuktiModalPengajuan(null)}
       />
     </div>
   );
